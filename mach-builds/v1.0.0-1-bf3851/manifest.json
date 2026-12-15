@@ -1,0 +1,20 @@
+{
+  "jobId": "mach_1797350466969_bf3851",
+  "slug": "overlay-icons-notify",
+  "appName": "Overlay Demo",
+  "packageName": "com.mach.overlayiconsnotify",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "branch": "main",
+  "repo": "lourdjvke/overlay-icons-notify",
+  "repoFolder": "mach-builds/v1.0.0-1-bf3851",
+  "apkUrl": "https://apps.getmach.cloud/api/jobs/mach_1797350466969_bf3851/download?type=apk",
+  "zipUrl": "https://apps.getmach.cloud/api/jobs/mach_1797350466969_bf3851/download?type=zip",
+  "installUrl": "https://apps.getmach.cloud/i/mach_1797350466969_bf3851",
+  "qrCodeUrl": "https://apps.getmach.cloud/api/jobs/mach_1797350466969_bf3851/qr",
+  "apkSize": 350982,
+  "zipSize": 1232268,
+  "createdAt": "2026-12-15T16:01:06.969Z",
+  "updatedAt": "2026-12-15T16:01:49.125Z",
+  "archivedAt": "2026-12-15T16:01:49.562Z"
+}
