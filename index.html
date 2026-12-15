@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Overlay Icons Notify</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0f172a;
+  color: #f8fafc;
+  min-height: 100vh;
+  padding: 24px;
+  padding-top: calc(24px + env(safe-area-inset-top));
+}
+h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+.subtitle { color: #94a3b8; margin-bottom: 32px; font-size: 15px; }
+.section { margin-bottom: 28px; }
+.section h2 { font-size: 18px; margin-bottom: 12px; font-weight: 600; }
+button {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin-bottom: 10px;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+}
+button:active { background: #334155; }
+button.primary { background: #3b82f6; border-color: #3b82f6; }
+.status {
+  padding: 12px 16px;
+  background: #1e293b;
+  border-radius: 12px;
+  font-size: 14px;
+  color: #94a3b8;
+  margin-top: 8px;
+}
+.status.ok { color: #4ade80; }
+.status.warn { color: #fbbf24; }
+.icons-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.icon-btn {
+  flex: 1;
+  min-width: 100px;
+  text-align: center;
+  padding: 14px 8px;
+}
+</style>
+</head>
+<body>
+<h1>Overlay · Icons · Notify</h1>
+<p class="subtitle">Simple flat Mach APK demo</p>
+
+<div class="section">
+  <h2>Draw Over Other Apps</h2>
+  <button class="primary" onclick="requestOverlay()">Allow Draw Over Other Apps</button>
+  <button onclick="showIsland()">Show Dynamic Island</button>
+  <div id="overlay-status" class="status">Checking…</div>
+</div>
+
+<div class="section">
+  <h2>Alternate Icons</h2>
+  <div class="icons-row">
+    <button class="icon-btn" onclick="setIcon('default')">Default</button>
+    <button class="icon-btn" onclick="setIcon('ember')">Ember</button>
+    <button class="icon-btn" onclick="setIcon('obsidian')">Obsidian</button>
+    <button class="icon-btn" onclick="setIcon('mint')">Mint</button>
+  </div>
+  <div id="icon-status" class="status">Current: default</div>
+</div>
+
+<div class="section">
+  <h2>Notifications</h2>
+  <button class="primary" onclick="requestNotif()">Request Notification Permission</button>
+  <button onclick="registerNotify()">Register for Mach Notify</button>
+  <button onclick="testLocalNotif()">Send Test Local Notification</button>
+  <div id="notif-status" class="status">Checking…</div>
+</div>
+
+<script>
+const isApk = () => Boolean(window.Mach?.isMachApk?.());
+
+async function updateStatuses() {
+  const oEl = document.getElementById('overlay-status');
+  const nEl = document.getElementById('notif-status');
+  if (!isApk()) {
+    oEl.textContent = 'Open in the Mach APK to use native features';
+    nEl.textContent = 'Open in the Mach APK to use native features';
+    return;
+  }
+  try {
+    const states = await window.Mach.system.getPermissionStates();
+    oEl.textContent = states.overlay ? 'Overlay: Granted' : 'Overlay: Not granted';
+    oEl.className = 'status ' + (states.overlay ? 'ok' : 'warn');
+    nEl.textContent = states.notifications ? 'Notifications: Granted' : 'Notifications: Not granted';
+    nEl.className = 'status ' + (states.notifications ? 'ok' : 'warn');
+  } catch (e) {
+    oEl.textContent = 'Error checking status';
+  }
+}
+
+async function requestOverlay() {
+  if (!isApk()) return alert('Install the APK to use this');
+  try {
+    const has = await window.Mach.overlay.hasPermission();
+    if (!has) await window.Mach.overlay.requestPermission();
+    await updateStatuses();
+  } catch (e) { console.error(e); }
+}
+
+async function showIsland() {
+  if (!isApk()) return alert('Install the APK to use this');
+  try {
+    if (!(await window.Mach.overlay.hasPermission())) {
+      await window.Mach.overlay.requestPermission();
+    }
+    await window.Mach.overlay.showDynamicIsland({
+      mode: 'island',
+      title: 'Demo Island',
+      subtitle: 'Draw over apps is working',
+      badge: 'OK',
+      accentColor: '#3b82f6',
+      backgroundColor: '#0f172a',
+      persistAcrossReload: true
+    });
+  } catch (e) { console.error(e); }
+}
+
+async function setIcon(id) {
+  if (!isApk()) return alert('Install the APK to switch icons');
+  try {
+    const res = await window.Mach.system.setAppIcon(id);
+    document.getElementById('icon-status').textContent = res.ok ? 'Switched to: ' + id : 'Failed: ' + (res.reason || 'unknown');
+    if (res.ok && window.Mach.haptics) window.Mach.haptics.notify('success');
+  } catch (e) {
+    document.getElementById('icon-status').textContent = 'Error switching icon';
+  }
+}
+
+async function requestNotif() {
+  if (!isApk()) return alert('Install the APK to use this');
+  try {
+    await window.Mach.notifications.requestPermission();
+    await updateStatuses();
+  } catch (e) { console.error(e); }
+}
+
+async function registerNotify() {
+  if (!isApk()) return alert('Install the APK to register');
+  try {
+    await window.Mach.notify.configure({
+      accountId: '75a80e655f62ceb9c9b94eba9dc3ae89',
+      projectSlug: 'overlay-icons-notify',
+      pollIntervalMs: 15000
+    });
+    const res = await window.Mach.notify.register({ userId: 'demo_user', tags: ['demo'] });
+    document.getElementById('notif-status').textContent = 'Registered for Mach Notify';
+    document.getElementById('notif-status').className = 'status ok';
+    if (window.Mach.notify.onMessage) {
+      window.Mach.notify.onMessage((msg) => {
+        console.log('Push:', msg);
+        alert('Notification received: ' + (msg.title || msg.body || JSON.stringify(msg)));
+      });
+    }
+  } catch (e) {
+    document.getElementById('notif-status').textContent = 'Register failed: ' + e.message;
+  }
+}
+
+async function testLocalNotif() {
+  if (!isApk()) return alert('Install the APK');
+  try {
+    await window.Mach.notifications.schedule({
+      id: Date.now() % 100000,
+      title: 'Test Notification',
+      body: 'This is a local test from the demo app',
+      delayMs: 1000,
+      customLayout: 'card',
+      accentColor: '#3b82f6',
+      backgroundColor: '#0f172a',
+      titleColor: '#f8fafc',
+      bodyColor: '#94a3b8'
+    });
+  } catch (e) { console.error(e); }
+}
+
+document.addEventListener('DOMContentLoaded', updateStatuses);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') updateStatuses();
+});
+</script>
+</body>
+</html>
